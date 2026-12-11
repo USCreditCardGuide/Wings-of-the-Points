@@ -55,7 +55,7 @@ CM,Copa Airlines (ConnectMiles),starAlliance,9,,1:1,,1:0.75,,3:1.25
 MS,EgyptAir (EgyptAir Plus),starAlliance,10,,,,,,
 ET,Ethiopian Airlines (ShebaMiles),starAlliance,11,,,,,,3:1.25
 BR,EVA Air (Infinity MileageLands),starAlliance,12,,1:1,,1:0.75,,
-LH,Lufthansa (Miles & More),starAlliance,13,,,,,,
+LH,Lufthansa (Miles & More),starAlliance,13,,,,,1:1,
 SQ,Singapore Airlines (KrisFlyer),starAlliance,14,1:1,1:1,1:1,1:1,,3:1.25
 SA,South African Airways (Voyager),starAlliance,15,,,,,,
 TP,TAP Portugal (TAP Miles&Go),starAlliance,16,,,,1:1,1:1,3:1.25

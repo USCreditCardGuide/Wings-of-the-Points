@@ -55,6 +55,10 @@ python3 build.py
 
 ## Change Log
 
+### 2026-12-10
+
+* Bilt Rewards points now transfer to Lufthansa Miles & More (LH) at 1:1. [Bilt announcement](https://newsroom.biltrewards.com/revamped-bilt-travel)
+
 ### 2026-11-18
 
 * Added Cathay Pacific Asia Miles (CX) and Qantas Frequent Flyer (QF) as Chase UR transfer partners, both at 1:1.
