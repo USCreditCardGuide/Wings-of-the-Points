@@ -13,7 +13,7 @@ const programs = [
   ['none', 'N/A', '#94A1B0']
 ];
 const alliances = [['oneworld','skyteam'], ['starAlliance','nonAliance']];
-const width = 2400, height = 1350, top = 104, bottom = height - 26;
+const width = 2400, height = 1512, top = 116, bottom = height - 28;
 const edge = 622, center = 1080, bar = 14;
 const xml = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
@@ -50,12 +50,12 @@ async function render(rows) {
   }
   function logo(name, x, y) {
     const src = fs.readFileSync(path.join(__dirname, 'logos', name + '.png')).toString('base64');
-    labels.push(`<image x="${x - 14}" y="${y - 14}" width="28" height="28" xlink:href="data:image/png;base64,${src}"/>`);
+    labels.push(`<image x="${x - 15}" y="${y - 15}" width="30" height="30" xlink:href="data:image/png;base64,${src}"/>`);
   }
-  text(width/2, 50, 'Wings of the Points', 56, 'middle', '#102C4B', 'bold');
-  text(30, 52, 'US Credit Card Guide', 28, 'start', '#375B80', 'bold');
-  text(width-30, 52, `${rows.length} airlines   /   ${transfers} transfers`, 26, 'end', '#375B80');
-  bars.push(line(30, 88, width-30));
+  text(width/2, 55, 'Wings of the Points', 56, 'middle', '#102C4B', 'bold');
+  text(30, 57, 'US Credit Card Guide', 28, 'start', '#375B80', 'bold');
+  text(width-30, 57, `${rows.length} airlines   /   ${transfers} transfers`, 26, 'end', '#375B80');
+  bars.push(line(30, 97, width-30));
   let start = top;
   const cursor = sizes.map((size, i) => {
     const h = size * unit, mid = start + h/2;

@@ -30,7 +30,7 @@ python3 build.py
 
 ## Static image
 
-[Download the latest PNG](https://uscreditcardguide.github.io/Wings-of-the-Points/wings-of-the-points.png) (2400 × 1350). GitHub Pages publishes it with the interactive chart. Both use the same transfer rows and local airline and alliance logos. When adding an airline, include its square PNG in `logos/` using the uppercase airline code as the filename.
+[Download the latest PNG](https://uscreditcardguide.github.io/Wings-of-the-Points/wings-of-the-points.png) (2400 × 1512). The canvas matches the blog’s 300 × 189 thumbnails so both airline columns fit without cropping. GitHub Pages publishes it with the interactive chart. Both use the same transfer rows and local airline and alliance logos. When adding an airline, include its square PNG in `logos/` using the uppercase airline code as the filename.
 
 To preview the image locally, use Node.js 20.3 or later with Liberation Sans installed.
 
