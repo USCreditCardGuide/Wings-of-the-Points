@@ -1,20 +1,24 @@
-/* Render the same two-sided transfer graph without a browser or CDN requests. */
+/* Render the two-sided Sankey without a browser or CDN requests. */
 const fs = require('node:fs');
 const path = require('node:path');
 const sharp = require('sharp');
 
+// Same order, names and colors as the systems in index.html.
 const programs = [
   ['chase', 'Chase UR', '#1565C0'],
   ['amex', 'AmEx MR', '#2E7D32'],
-  ['citi', 'Citi TYP', '#F4C51C'],
+  ['citi', 'Citi TYP', '#FDD835'],
   ['c1', 'Capital One', '#003365'],
-  ['bilt', 'Bilt Rewards', '#15171B'],
+  ['bilt', 'Bilt Rewards', '#000000'],
   ['marriott', 'Marriott Bonvoy', '#D32F2F'],
-  ['none', 'N/A', '#94A1B0']
+  ['none', 'N/A', '#808080']
 ];
-const alliances = [['oneworld','skyteam'], ['starAlliance','nonAliance']];
-const width = 2400, height = 1512, top = 116, bottom = height - 28;
-const edge = 622, center = 1080, bar = 14;
+const alliances = [['oneworld', 'skyteam'], ['starAlliance', 'nonAliance']];
+const width = 2400, height = 1512, top = 92, bottom = height - 20;
+const margin = 20, bar = 28, center = (width - bar) / 2, edge = margin + bar;
+const labelX = edge + bar + 9, labelSize = 23;
+// Leave room for the longest program label and some visible ribbon.
+const maxLabelWidth = center - labelX - 300;
 const xml = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 async function render(rows) {
@@ -29,10 +33,6 @@ async function render(rows) {
       throw Error('Missing or duplicate airline: ' + row.code);
     }
     codes.add(row.code);
-    // Measure the label with the same font used by the SVG renderer.
-    const { width: ink } = await sharp({ text: { text: xml(row.name), font: 'Liberation Sans 20', dpi: 72 } }).metadata();
-    row.font = Math.min(20, 20 * (edge - 184) / ink);
-    row.ink = Math.ceil(ink * row.font / 20);
     row.routes = programs.filter(([key]) => key !== 'none' && row[key].trim());
     transfers += row.routes.length;
     if (!row.routes.length) row.routes = [programs.at(-1)];
@@ -40,50 +40,57 @@ async function render(rows) {
     for (const program of row.routes) counts[programs.indexOf(program)][side] += 1 / row.routes.length;
   }
   if (!transfers) throw Error('No transfers to draw');
+
+  // As in Sankey.Path with spread(true), each airline has unit weight.
+  // The larger of the two stacks sets the height of the shared program bar.
   const sizes = counts.map(pair => Math.max(...pair));
-  const gap = 8;
-  const unit = (bottom - top - gap * (sizes.filter(Boolean).length - 1)) / sizes.reduce((a, b) => a + b);
+  const plot = bottom - top, padding = 5;
+  const active = sizes.filter(Boolean).length;
+  const total = sizes.reduce((a, b) => a + b);
+  const unit = Math.min(
+    (plot - padding * (active - 1)) / total,
+    ...sides.map(side => (plot - padding * (side.length - 1)) / side.length)
+  );
+  const gap = (plot - unit * total) / active;
   const mirror = x => width - x;
-  const line = (x1, y, x2) => '<path d="M' + x1 + ' ' + y + 'H' + x2 + '" stroke="#D6DFEA" stroke-width="2"/>';
-  function text(x, y, label, size, anchor='start', color='#142840', weight='normal') {
-    labels.push(`<text x="${x}" y="${y + size * .34}" text-anchor="${anchor}" font-size="${size}" font-weight="${weight}" fill="${color}">${xml(label)}</text>`);
+  function text(x, y, label, size, anchor='start', weight='normal') {
+    const attrs = `x="${x}" y="${y + size * .34}" text-anchor="${anchor}" font-size="${size}" font-weight="${weight}"`;
+    // A light halo keeps text readable where the ribbons cross.
+    labels.push(
+      `<text ${attrs} fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" opacity=".85">${xml(label)}</text>`,
+      `<text ${attrs} fill="#101318">${xml(label)}</text>`
+    );
   }
   function logo(name, x, y) {
     const src = fs.readFileSync(path.join(__dirname, 'logos', name + '.png')).toString('base64');
-    labels.push(`<image x="${x - 15}" y="${y - 15}" width="30" height="30" xlink:href="data:image/png;base64,${src}"/>`);
+    labels.push(`<image x="${x - bar/2}" y="${y - bar/2}" width="${bar}" height="${bar}" xlink:href="data:image/png;base64,${src}"/>`);
   }
-  text(width/2, 55, 'Wings of the Points', 56, 'middle', '#102C4B', 'bold');
-  text(30, 57, 'US Credit Card Guide', 28, 'start', '#375B80', 'bold');
-  text(width-30, 57, `${rows.length} airlines   /   ${transfers} transfers`, 26, 'end', '#375B80');
-  bars.push(line(30, 97, width-30));
+  text(width/2, 43, 'Wings of the Points', 48, 'middle', 'bold');
   let start = top;
   const cursor = sizes.map((size, i) => {
-    const h = size * unit, mid = start + h/2;
-    if (!h) return null;
+    if (!size) return null;
+    const h = size * unit;
     const [, name, color] = programs[i];
-    for (const x of [center, mirror(center+bar)]) {
-      bars.push(`<rect x="${x}" y="${start}" width="${bar}" height="${h}" fill="${color}"/>`);
-    }
-    text(width/2, mid, name, 23, 'middle', '#102C4B', 'bold');
+    bars.push(`<rect x="${center}" y="${start}" width="${bar}" height="${h}" fill="${color}" fill-opacity=".9"/>`);
+    text(center + bar + 9, start + h/2, name, 25, 'start', 'bold');
+    // Both sides connect at the top, including when one has fewer links.
+    const offsets = [start, start];
     start += h + gap;
-    return counts[i].map(count => mid - count * unit / 2);
+    return offsets;
   });
-  sides.forEach((airlines, side) => {
+  for (const [side, airlines] of sides.entries()) {
     const X = x => side ? mirror(x) : x;
     const anchor = side ? 'end' : 'start';
-    const step = (bottom - top) / airlines.length;
-    airlines.forEach((row, index) => {
-      const y = top + step * (index + .5);
-      if (index && row.alliance !== airlines[index-1].alliance) {
-        bars.push(line(X(28), y-step/2, X(edge-10)));
-      }
-      logo(row.alliance, X(42), y);
-      logo(row.code, X(79), y);
-      text(X(105), y, row.code, 21, anchor, '#17385A', 'bold');
-      text(X(151), y, row.name, row.font, anchor);
-      if (151 + row.ink < edge - 52) {
-        bars.push(`<path d="M${X(164 + row.ink)} ${y}H${X(edge-17)}" stroke="#CFD9E4" stroke-width="1.5" stroke-dasharray="3 5"/>`);
-      }
+    const step = plot / airlines.length;
+    for (const [index, row] of airlines.entries()) {
+      const y = top + index * step + unit / 2;
+      logo(row.alliance, X(margin + bar/2), y);
+      logo(row.code, X(edge + bar/2), y);
+      const label = `${row.name} [${row.code}]`;
+      const { width: ink } = await sharp({
+        text: { text: xml(label), font: `Liberation Sans ${labelSize}`, dpi: 72 }
+      }).metadata();
+      text(X(labelX), y, label, Math.min(labelSize, labelSize * maxLabelWidth / ink), anchor);
       const thickness = unit / row.routes.length;
       row.routes.forEach((program, j) => {
         const i = programs.indexOf(program), color = program[2];
@@ -92,11 +99,10 @@ async function render(rows) {
         cursor[i][side] += thickness;
         const mid = X((edge + center)/2);
         const d = `M${X(edge)} ${a} C${mid} ${a} ${mid} ${b} ${X(center)} ${b}`;
-        bands.push([thickness, `<path d="${d}" stroke="${color}" stroke-width="${thickness}" opacity="${program[0]==='none' ? .22 : .30}"/>`]);
-        bars.push(`<path d="M${X(edge - 9)} ${a}H${X(edge)}" stroke="${color}" stroke-width="${thickness}"/>`);
+        bands.push([thickness, `<path d="${d}" stroke="${color}" stroke-width="${thickness}" stroke-opacity=".2"/>`]);
       });
-    });
-  });
+    }
+  }
   const paths = bands.sort((a,b) => b[0]-a[0]).map(pair => pair[1]);
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" font-family="Liberation Sans, Arial, sans-serif">
     <rect width="100%" height="100%" fill="#fff"/>
