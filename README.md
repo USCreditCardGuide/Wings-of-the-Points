@@ -28,6 +28,19 @@ python3 build.py
 ```
 
 
+## Static image
+
+[Download the latest PNG](https://uscreditcardguide.github.io/Wings-of-the-Points/wings-of-the-points.png) (2400 × 1350). GitHub Pages publishes it with the interactive chart. Both use the same transfer rows and local airline and alliance logos. When adding an airline, include its square PNG in `logos/` using the uppercase airline code as the filename.
+
+To preview the image locally, use Node.js 20.3 or later with Liberation Sans installed.
+
+```sh
+npm install --no-save --no-package-lock --ignore-scripts sharp@0.34.3
+python3 build.py --png
+```
+
+The adjacent `wings-of-the-points.json` contains the SHA-256 checksums of the source CSV and PNG. Both generated files are deployment artifacts. The regular HTML-only build still needs just Python 3.
+
 ## Usage
 * On a narrow screen, tap an airline code to see its full name or tap a transfer line to see its ratio.
 * Move your mouse over the point name or airline name to highlight transfer relationships. 

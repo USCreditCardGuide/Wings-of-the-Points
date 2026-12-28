@@ -21,8 +21,10 @@ jobs:
       ready: ${{ steps.sync.outputs.ready }}
     steps:
       - uses: actions/checkout@v7
-      - name: Generate the chart
-        run: python3 build.py
+      - name: Generate the interactive chart and featured image
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund sharp@0.34.3
+          python3 build.py --png
       - name: Sync the generated chart to the repository
         id: sync
         shell: bash
@@ -45,7 +47,7 @@ jobs:
         if: steps.sync.outputs.ready == 'true'
         run: |
           mkdir _site
-          cp -r index.html README.md LICENSE.txt d3.chart.sankey.min.modified.js logos vendor _site/
+          cp -r index.html wings-of-the-points.png wings-of-the-points.json README.md LICENSE.txt d3.chart.sankey.min.modified.js logos vendor _site/
       - uses: actions/upload-pages-artifact@v4
         if: steps.sync.outputs.ready == 'true'
         with:
